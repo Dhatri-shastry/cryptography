@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hill Cipher — Cryptographic Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f1;
+    --surface: #ffffff;
+    --surface-2: #f9f8f6;
+    --border: #e8e5df;
+    --border-strong: #d0ccc3;
+    --text-primary: #1a1916;
+    --text-secondary: #6b6760;
+    --text-muted: #a09d97;
+    --accent: #2d5be3;
+    --accent-light: #eef1fd;
+    --accent-mid: #c5d0f8;
+    --success: #1a7a4a;
+    --success-bg: #edf7f2;
+    --error: #c0392b;
+    --error-bg: #fdf3f2;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,0.09), 0 4px 8px rgba(0,0,0,0.05);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .logo-text {
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+  .badge {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 3rem 2rem 5rem;
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* INPUT CARD */
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 2rem;
+  }
+  .input-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+  }
+  .input-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+  .text-input {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 1.05rem;
+    padding: 0.85rem 1.1rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.04em;
+  }
+  .text-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45,91,227,0.1);
+    background: white;
+  }
+  .text-input::placeholder { color: var(--text-muted); letter-spacing: 0; font-family: 'DM Sans', sans-serif; }
+
+  .btn-encrypt {
+    padding: 0 1.75rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(45,91,227,0.25);
+  }
+  .btn-encrypt:hover { background: #2350cc; box-shadow: 0 4px 14px rgba(45,91,227,0.35); transform: translateY(-1px); }
+  .btn-encrypt:active { transform: translateY(0); }
+  .btn-encrypt:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .btn-encrypt svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .key-note {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--accent-light);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--accent);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .key-matrix-inline {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    font-size: 0.82rem;
+    background: var(--accent-mid);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  /* ERROR */
+  .error-bar {
+    display: none;
+    background: var(--error-bg);
+    border: 1px solid #f5c6c3;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    color: var(--error);
+    margin-bottom: 1.5rem;
+    align-items: center;
+    gap: 8px;
+  }
+  .error-bar.visible { display: flex; }
+
+  /* LOADING */
+  .loader {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 2.5rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .loader.visible { display: flex; }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESULTS GRID */
+  .results { display: none; flex-direction: column; gap: 1.25rem; }
+  .results.visible { display: flex; }
+
+  /* STATUS BANNER */
+  .status-banner {
+    border-radius: var(--radius-sm);
+    padding: 0.9rem 1.25rem;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.88rem; font-weight: 500;
+    animation: fadeIn 0.4s ease;
+  }
+  .status-banner.success { background: var(--success-bg); color: var(--success); border: 1px solid #b7e4cc; }
+  .status-banner.error { background: var(--error-bg); color: var(--error); border: 1px solid #f5c6c3; }
+
+  /* SECTION HEADINGS */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 0.9rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp 0.4s ease both;
+  }
+  .card-title {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+  }
+  .card-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+    font-weight: 500;
+    word-break: break-all;
+  }
+  .card-value.large {
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* TWO COLUMN */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* THREE COLUMN */
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  @media (max-width: 700px) { .three-col { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .three-col { grid-template-columns: 1fr; } }
+
+  /* MATRIX DISPLAY */
+  .matrix-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    position: relative;
+  }
+  .matrix-bracket {
+    font-size: 2.5rem;
+    color: var(--border-strong);
+    line-height: 1;
+    font-weight: 100;
+    user-select: none;
+  }
+  .matrix-grid {
+    display: inline-grid;
+    gap: 2px 0;
+    padding: 6px 8px;
+  }
+  .matrix-row {
+    display: flex; gap: 12px;
+  }
+  .matrix-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    min-width: 36px;
+    text-align: right;
+    padding: 3px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  .matrix-cell.pivot {
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ENCRYPTED TEXT W/ COPY */
+  .encrypted-text-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .encrypted-text-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .copy-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .copy-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); }
+  .copy-btn.copied { color: var(--success); border-color: #b7e4cc; background: var(--success-bg); }
+  .copy-btn svg { width: 12px; height: 12px; }
+
+  /* STAT CHIPS */
+  .stat-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-top: 0.6rem;
+  }
+  .stat-chip strong { color: var(--text-primary); font-size: 1rem; font-family: 'DM Mono', monospace; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 4rem;
+  }
+  footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l5 2.18V11c0 3.5-2.33 6.79-5 7.93C9.33 17.79 7 14.5 7 11V7.18L12 5z"/></svg>
+      </div>
+      <span class="logo-text">HillCipher</span>
+    </a>
+    <span class="badge">Linear Algebra · Cryptography</span>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Encrypt with <em>Matrix Mathematics</em></h1>
+    <p>Hill Cipher encryption powered by linear algebra — see every transformation step, from plaintext to ciphertext.</p>
+  </div>
+
+  <div class="input-card">
+    <label class="input-label" for="textInput">Plaintext message</label>
+    <div class="input-row">
+      <input type="text" id="textInput" class="text-input" placeholder="e.g. HELLO WORLD" maxlength="80" />
+      <button class="btn-encrypt" id="encryptBtn" onclick="processText()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Encrypt
+      </button>
+    </div>
+    <div class="key-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      Key matrix: <span class="key-matrix-inline">[[3,3],[2,5]]</span> — determinant = 9 (invertible mod 26)
+    </div>
+  </div>
+
+  <div class="error-bar" id="errorBar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
+    <span id="errorMsg"></span>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <span>Running cipher analysis…</span>
+  </div>
+
+  <div class="results" id="results">
+
+    <div class="status-banner" id="statusBanner"></div>
+
+    <!-- Row 1: Original + Encrypted Text -->
+    <div class="section-label">Text Output</div>
+    <div class="two-col">
+      <div class="card" style="animation-delay:0.05s">
+        <div class="card-title">Original Text</div>
+        <div class="card-value large" id="originalText"></div>
+      </div>
+      <div class="card" style="animation-delay:0.1s">
+        <div class="card-title">Encrypted Text</div>
+        <div class="encrypted-text-row">
+          <div class="card-value large" id="encryptedText" style="letter-spacing:0.12em;"></div>
+          <button class="copy-btn" id="copyBtn" onclick="copyEncrypted()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Decrypted -->
+    <div class="card" style="animation-delay:0.15s">
+      <div class="card-title">Decrypted Text (Verification)</div>
+      <div class="card-value large" id="decryptedText"></div>
+    </div>
+
+    <!-- Row 3: Matrices -->
+    <div class="section-label">Matrix Transformations</div>
+    <div class="three-col">
+      <div class="card" style="animation-delay:0.2s">
+        <div class="card-title">Text → Number Matrix</div>
+        <div id="textMatrix"></div>
+      </div>
+      <div class="card" style="animation-delay:0.25s">
+        <div class="card-title">Encrypted Matrix (mod 26)</div>
+        <div id="encryptedMatrix"></div>
+      </div>
+      <div class="card" style="animation-delay:0.3s">
+        <div class="card-title">Key Matrix K</div>
+        <div id="keyMatrix"></div>
+      </div>
+    </div>
+
+    <!-- Row 4: Linear Algebra -->
+    <div class="section-label">Linear Algebra Analysis</div>
+    <div class="two-col">
+      <div class="card" style="animation-delay:0.35s">
+        <div class="card-title">Row Echelon Form (RREF)</div>
+        <div id="rrefMatrix"></div>
+      </div>
+      <div class="card" style="animation-delay:0.4s">
+        <div class="card-title">Rank &amp; Nullity</div>
+        <div id="rankNullity"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  Hill Cipher · Linear Algebra Cryptography &nbsp;·&nbsp; Key <span>[[3,3],[2,5]]</span>
+</footer>
+
+<script>
+  const API = 'http://localhost:5000/process';
+
+  document.getElementById('textInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') processText();
+  });
+
+  function showError(msg) {
+    const bar = document.getElementById('errorBar');
+    document.getElementById('errorMsg').textContent = msg;
+    bar.classList.add('visible');
+    setTimeout(() => bar.classList.remove('visible'), 4000);
+  }
+
+  function renderMatrix(data, pivotCols = []) {
+    const wrap = document.createElement('div');
+    wrap.className = 'matrix-wrap';
+
+    const lb = document.createElement('span');
+    lb.className = 'matrix-bracket';
+    lb.textContent = '[';
+    const rb = document.createElement('span');
+    rb.className = 'matrix-bracket';
+    rb.textContent = ']';
+
+    const grid = document.createElement('div');
+    grid.className = 'matrix-grid';
+    grid.style.gridTemplateColumns = `repeat(${data[0].length}, auto)`;
+
+    data.forEach((row, ri) => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'matrix-row';
+      row.forEach((val, ci) => {
+        const cell = document.createElement('div');
+        cell.className = 'matrix-cell' + (pivotCols.includes(ci) ? ' pivot' : '');
+        const n = parseFloat(val);
+        cell.textContent = Number.isInteger(n) ? n : n.toFixed(2);
+        rowDiv.appendChild(cell);
+      });
+      grid.appendChild(rowDiv);
+    });
+
+    wrap.appendChild(lb);
+    wrap.appendChild(grid);
+    wrap.appendChild(rb);
+    return wrap;
+  }
+
+  async function processText() {
+    const text = document.getElementById('textInput').value.trim();
+    if (!text) { showError('Please enter some text to encrypt.'); return; }
+    if (!/[a-zA-Z]/.test(text)) { showError('Text must contain at least one letter (A–Z).'); return; }
+
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('loader').classList.add('visible');
+    document.getElementById('encryptBtn').disabled = true;
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      const data = await res.json();
+      document.getElementById('loader').classList.remove('visible');
+      document.getElementById('encryptBtn').disabled = false;
+
+      if (!res.ok || data.error) {
+        showError(data.error || 'Server error. Is Flask running?');
+        return;
+      }
+
+      populateResults(data);
+
+    } catch (e) {
+      document.getElementById('loader').classList.remove('visible');
+      document.getElementById('encryptBtn').disabled = false;
+      showError('Could not reach the server. Make sure Flask is running on port 5000.');
+    }
+  }
+
+  function populateResults(data) {
+    // Status
+    const banner = document.getElementById('statusBanner');
+    if (data.success) {
+      banner.className = 'status-banner success';
+      banner.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> Encryption &amp; decryption verified — round-trip successful`;
+    } else {
+      banner.className = 'status-banner error';
+      banner.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg> Verification mismatch — check padding`;
+    }
+
+    document.getElementById('originalText').textContent = data.original_text;
+    document.getElementById('encryptedText').textContent = data.encrypted_text;
+    document.getElementById('decryptedText').textContent = data.decrypted_text;
+    document.getElementById('encryptedText').dataset.raw = data.encrypted_text;
+
+    document.getElementById('textMatrix').innerHTML = '';
+    document.getElementById('textMatrix').appendChild(renderMatrix(data.text_matrix));
+
+    document.getElementById('encryptedMatrix').innerHTML = '';
+    document.getElementById('encryptedMatrix').appendChild(renderMatrix(data.encrypted_matrix));
+
+    document.getElementById('keyMatrix').innerHTML = '';
+    document.getElementById('keyMatrix').appendChild(renderMatrix(data.key_matrix));
+
+    const pivotCols = data.pivots ? data.pivots.map(p => p[1]) : [];
+    document.getElementById('rrefMatrix').innerHTML = '';
+    document.getElementById('rrefMatrix').appendChild(renderMatrix(data.rref_matrix, pivotCols));
+    if (pivotCols.length > 0) {
+      const note = document.createElement('div');
+      note.style.cssText = 'margin-top:8px; font-size:0.75rem; color:var(--text-muted);';
+      note.innerHTML = `<span style="display:inline-block;width:10px;height:10px;background:var(--accent-light);border-radius:3px;margin-right:4px;vertical-align:middle;border:1px solid var(--accent-mid)"></span>Pivot columns highlighted`;
+      document.getElementById('rrefMatrix').appendChild(note);
+    }
+
+    const rn = document.getElementById('rankNullity');
+    rn.innerHTML = `
+      <div style="margin-bottom:1rem; color:var(--text-secondary); font-size:0.83rem; line-height:1.6;">
+        Rank–Nullity Theorem: <code style="font-family:'DM Mono',monospace; color:var(--accent); background:var(--accent-light); padding:1px 6px; border-radius:4px;">rank + nullity = cols</code>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div class="stat-chip"><span>Rank</span><strong>${data.rank}</strong></div>
+        <div class="stat-chip"><span>Nullity</span><strong>${data.nullity}</strong></div>
+        <div class="stat-chip"><span>Columns</span><strong>${data.rank + data.nullity}</strong></div>
+      </div>
+      <div style="margin-top:1rem; font-size:0.8rem; color:var(--text-secondary);">
+        ${data.rank} independent structure${data.rank !== 1 ? 's' : ''} detected in the message.
+      </div>`;
+
+    document.getElementById('results').classList.add('visible');
+  }
+
+  function copyEncrypted() {
+    const val = document.getElementById('encryptedText').textContent;
+    navigator.clipboard.writeText(val).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.classList.add('copied');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,90 +1,70 @@
 import numpy as np
-import sympy as sp
 
 # RREF
-def compute_rref(matrix):
-    M = sp.Matrix(matrix)
-    rref_matrix, pivots = M.rref()
-    return np.array(rref_matrix).astype(float), pivots
+def compute_rref(A):
+    A = A.astype(float)
+    rows, cols = A.shape
+    r = 0
+    pivots = []
+
+    for c in range(cols):
+        if r >= rows:
+            break
+
+        pivot = np.argmax(abs(A[r:, c])) + r
+        if A[pivot, c] == 0:
+            continue
+
+        A[[r, pivot]] = A[[pivot, r]]
+        A[r] = A[r] / A[r, c]
+
+        for i in range(rows):
+            if i != r:
+                A[i] -= A[i, c] * A[r]
+
+        pivots.append((r, c))
+        r += 1
+
+    return A, pivots
 
 # Rank & Nullity
-def rank_and_nullity(matrix):
-    A = np.array(matrix, dtype=float)
+def rank_and_nullity(A):
     rank = np.linalg.matrix_rank(A)
     nullity = A.shape[1] - rank
     return rank, nullity
 
-# Column Space Basis
-def basis_of_column_space(matrix):
-    M = sp.Matrix(matrix)
-    cols = M.columnspace()
-    return [np.array(col).astype(float).flatten() for col in cols]
-
-# Row Space Basis
-def basis_of_row_space(matrix):
-    M = sp.Matrix(matrix)
-    rows = M.rowspace()
-    return [np.array(row).astype(float).flatten() for row in rows]
-
-# Null Space
-def null_space(matrix):
-    M = sp.Matrix(matrix)
-    null = M.nullspace()
-    return [np.array(vec).astype(float).flatten() for vec in null]
+# Column space basis
+def basis_of_column_space(A):
+    _, pivots = compute_rref(A.copy())
+    pivot_cols = [c for _, c in pivots]
+    return A[:, pivot_cols]
 
 # Gram-Schmidt
-def gram_schmidt(matrix):
-    A = np.array(matrix, dtype=float)
+def gram_schmidt(A):
     Q = []
-
-    for a in A:
-        u = a.copy()
+    for v in A.T:
         for q in Q:
-            proj = (np.dot(a, q) / np.dot(q, q)) * q
-            u = u - proj
-        if np.linalg.norm(u) > 1e-10:
-            Q.append(u)
-
-    return np.array(Q)
+            v = v - np.dot(q, v) * q
+        norm = np.linalg.norm(v)
+        if norm > 1e-10:
+            Q.append(v / norm)
+    return np.array(Q).T
 
 # Projection
 def project_vector(v, basis):
-    v = np.array(v, dtype=float)
-    basis = np.array(basis, dtype=float)
-
-    proj = np.zeros_like(v)
-    for b in basis:
-        proj += (np.dot(v, b) / np.dot(b, b)) * b
-
+    proj = np.zeros_like(v, dtype=float)
+    for b in basis.T:
+        proj += np.dot(v, b) * b
     return proj
 
-# Least Squares
+# Least squares
 def least_squares_solution(A, b):
-    A = np.array(A, dtype=float)
-    b = np.array(b, dtype=float)
+    return np.linalg.pinv(A) @ b
 
-    return np.linalg.inv(A.T @ A) @ A.T @ b
+# Covariance matrix
+def covariance_matrix(A):
+    return np.cov(A)
 
-# Eigenvalues
-def eigen_analysis(matrix):
-    A = np.array(matrix, dtype=float)
-    values, vectors = np.linalg.eig(A)
-    return values, vectors
-
-# Diagonalization
-def diagonalize(matrix):
-    A = np.array(matrix, dtype=float)
-    values, P = np.linalg.eig(A)
-
-    try:
-        P_inv = np.linalg.inv(P)
-        D = np.diag(values)
-        return P, D, P_inv
-    except:
-        return None, None, None
-
-# Covariance
-def covariance_matrix(matrix):
-    A = np.array(matrix, dtype=float)
-    mean_centered = A - np.mean(A, axis=0)
-    return np.dot(mean_centered.T, mean_centered) / (A.shape[0] - 1)
+# Eigen analysis
+def eigen_analysis(A):
+    return np.linalg.eig(A)

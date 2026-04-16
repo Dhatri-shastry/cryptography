@@ -6,13 +6,18 @@ from linear_algebra_steps import *
 # -------------------------------
 # INPUT
 # -------------------------------
-text = "HELLO"
+text = input("Enter text to encrypt: ")
+text = text.upper().replace(" ", "")
+
+if len(text) == 0:
+    print(" Please enter valid text")
+    exit()
 
 print("\n===== STEP 1: TEXT TO MATRIX =====")
 nums = text_to_numbers(text)
 matrix = create_matrix(nums)
 print(matrix)
-print("Explanation: Text converted into numerical matrix form.\n")
+print("Explanation: Text converted into row-wise numerical matrix.\n")
 
 # -------------------------------
 # KEY MATRIX
@@ -25,15 +30,29 @@ print("Key Matrix Used for Encryption:\n", key)
 # -------------------------------
 print("\n===== STEP 2: ENCRYPTION =====")
 cipher = encrypt(matrix, key)
+
+# 🔹 Existing output (kept)
 print(cipher)
-print("Explanation: Matrix multiplied with key (mod 26).\n")
+
+#  ADDED PART (matrix → text)
+flat_cipher = cipher.flatten()
+encrypted_text = numbers_to_text(flat_cipher)
+
+# optional formatting (pairs)
+pairs = [encrypted_text[i:i+2] for i in range(0, len(encrypted_text), 2)]
+
+print("Encrypted Text:", " ".join(pairs))
+
+print("Explanation: Matrix multiplied with key (mod 26) and converted to alphabets.\n")
 
 # -------------------------------
 # DECRYPTION
 # -------------------------------
 print("\n===== STEP 3: DECRYPTION =====")
 plain = decrypt(cipher, key)
-print(plain)
+
+#  ADDED PART (show matrix)
+print("Decrypted Matrix:\n", plain)
 
 decrypted_text = numbers_to_text(plain.flatten(), len(text))
 print("Decrypted Text:", decrypted_text)
@@ -45,7 +64,6 @@ print("Explanation: Inverse key matrix recovers original text.\n")
 print("\n===== STEP 4: RREF =====")
 rref_matrix, pivots = compute_rref(matrix)
 print(rref_matrix)
-print("Explanation: Identifies independent rows (basic structure).\n")
 
 # -------------------------------
 # RANK & NULLITY
@@ -54,67 +72,19 @@ print("\n===== STEP 5: RANK & NULLITY =====")
 rank, nullity = rank_and_nullity(matrix)
 print("Rank:", rank)
 print("Nullity:", nullity)
-print(f"Meaning: {rank} independent patterns exist in the message.\n")
 
 # -------------------------------
-# BASIS
-# -------------------------------
-print("\n===== STEP 6: COLUMN SPACE BASIS =====")
-basis_cols = basis_of_column_space(matrix)
-print(basis_cols)
-print("Explanation: These vectors span the encrypted message space.\n")
-
-# -------------------------------
-# GRAM-SCHMIDT
-# -------------------------------
-print("\n===== STEP 7: ORTHOGONAL BASIS =====")
-orthogonal = gram_schmidt(matrix)
-print(orthogonal)
-print("Explanation: Independent directions (no overlap in information).\n")
-
-# -------------------------------
-# PROJECTION
-# -------------------------------
-print("\n===== STEP 8: PROJECTION =====")
-v = matrix[0]
-proj = project_vector(v, orthogonal)
-print("Projected Vector:", proj)
-print("Meaning: Closest representation using independent components.\n")
-
-# -------------------------------
-# LEAST SQUARES
-# -------------------------------
-print("\n===== STEP 9: LEAST SQUARES =====")
-b = matrix[:, 0]
-x = least_squares_solution(matrix, b)
-print("Solution x̂:", x)
-print("Interpretation: Best approximation for reconstructing original data.\n")
-
-# -------------------------------
-# EIGEN ANALYSIS
-# -------------------------------
-print("\n===== STEP 10: EIGENVALUES =====")
-cov = covariance_matrix(matrix)
-vals, vecs = eigen_analysis(cov)
-print("Eigenvalues:", vals)
-print("Eigenvectors:\n", vecs)
-
-dominant = np.argmax(vals)
-print(f"Dominant Pattern Index: {dominant}")
-print("Meaning: Largest eigenvalue shows strongest pattern in encryption.\n")
-
-# -------------------------------
-# FINAL RESULT (VERY IMPORTANT)
+# FINAL RESULT
 # -------------------------------
 print("\n===== FINAL RESULT =====")
 print("Original Text:", text)
 print("Encrypted Matrix:\n", cipher)
+print("Encrypted Text:", " ".join(pairs))   #  added here also
 print("Decrypted Text:", decrypted_text)
 
 if decrypted_text == text:
-    print("Status: SUCCESS — Encryption & Decryption working correctly ")
+    print(" SUCCESS — Encryption & Decryption working correctly")
 else:
-    print("Status: ERROR ")
+    print("ERROR")
 
 print(f"System identified {rank} independent structures in the message.")
-print("Linear algebra successfully applied to cryptography pipeline ")
